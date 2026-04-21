@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Glass Swipe App</title>
+
+<style>
+body {
+  margin: 0;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-family: Arial, sans-serif;
+  overflow: hidden;
+  background: radial-gradient(circle at top, #1a1a2e, #0f0f1a);
+}
+
+/* glow background */
+body::before,
+body::after {
+  content: "";
+  position: absolute;
+  width: 400px;
+  height: 400px;
+  filter: blur(120px);
+}
+
+body::before {
+  background: #ff4da6;
+  top: -100px;
+  left: -100px;
+}
+
+body::after {
+  background: #4da6ff;
+  bottom: -120px;
+  right: -120px;
+}
+
+.app {
+  width: 100%;
+  max-width: 420px;
+  text-align: center;
+  position: relative;
+  z-index: 2;
+}
+
+/* CARD */
+.card {
+  width: 90%;
+  height: 540px;
+  margin: auto;
+  border-radius: 28px;
+
+  background: rgba(255,255,255,0.08);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+
+  border: 1px solid rgba(255,255,255,0.15);
+
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+
+  background-size: cover;
+  background-position: center;
+
+  position: relative;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  touch-action: none;
+}
+
+/* ICONS */
+.icon {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 64px;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.likeIcon {
+  right: -70px;
+  color: #ff4da6;
+}
+
+.trashIcon {
+  left: -70px;
+  color: #ff3b30;
+}
+
+/* CONFETTI */
+.confetti {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.heart {
+  position: absolute;
+  font-size: 22px;
+  animation: fall 1.2s linear forwards;
+}
+
+@keyframes fall {
+  0% { transform: translateY(-20vh) scale(0.5); opacity: 1; }
+  100% { transform: translateY(120vh) scale(1.3); opacity: 0; }
+}
+
+/* END SCREEN IOS STACK */
+.endScreen {
+  position: fixed;
+  inset: 0;
+  display: none;
+  justify-content: flex-start;
+  align-items: flex-start;
+  padding-top: 60px;
+  background: rgba(0,0,0,0.35);
+  backdrop-filter: blur(25px);
+  z-index: 10;
+}
+
+.stack {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.iosNotification {
+  width: 85%;
+  max-width: 360px;
+  padding: 14px 16px;
+  border-radius: 18px;
+
+  background: rgba(255,255,255,0.78);
+  backdrop-filter: blur(25px);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+}
+
+.top { transform: translateY(0) scale(1); }
+.mid { transform: translateY(-10px) scale(0.96); opacity: 0.7; }
+.back { transform: translateY(-20px) scale(0.92); opacity: 0.4; }
+
+.appName { font-size: 12px; color: #007aff; font-weight: 600; }
+.title { font-size: 14px; font-weight: 700; }
+.text { font-size: 13px; color: #333; }
+
+</style>
+</head>
+
+<body>
+
+<div class="app">
+  <div id="card" class="card">
+    <div class="icon likeIcon">💖</div>
+    <div class="icon trashIcon">🗑️</div>
+  </div>
+</div>
+
+<!-- END SCREEN -->
+<div id="end" class="endScreen">
+
+  <div class="stack">
+
+    <div class="iosNotification top">
+      <div class="appName">Safari</div>
+      <div class="title">Brand Activation Games</div>
+      <div class="text">Read more about Brand Activation Games</div>
+    </div>
+
+    <div class="iosNotification mid">
+      <div class="appName">App Store</div>
+      <div class="title">New Experience</div>
+      <div class="text">Explore interactive swipe apps</div>
+    </div>
+
+    <div class="iosNotification back">
+      <div class="appName">System</div>
+      <div class="title">Engagement Boost</div>
+      <div class="text">Your interaction rate increased</div>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+
+const images = [
+  "https://i.pinimg.com/736x/4b/f0/17/4bf0177312b71a4986ff2551710554a0.jpg",
+  "https://i.pinimg.com/736x/a7/b2/74/a7b274385e9dcd642c40b3c7d5557bc3.jpg",
+  "https://i.pinimg.com/736x/23/08/be/2308be052df3ffe9b03fad9758bafb9c.jpg",
+  "https://i.pinimg.com/736x/1e/f7/cd/1ef7cd178f562a1ac852ddbb8e8e37af.jpg"
+];
+
+let index = 0;
+const card = document.getElementById("card");
+const likeIcon = document.querySelector(".likeIcon");
+const trashIcon = document.querySelector(".trashIcon");
+const end = document.getElementById("end");
+
+function loadCard() {
+  if (index >= images.length) {
+    end.style.display = "flex";
+    return;
+  }
+  card.style.backgroundImage = `url(${images[index]})`;
+}
+loadCard();
+
+/* SWIPE */
+let startX = 0;
+let currentX = 0;
+
+card.addEventListener("touchstart", e => {
+  startX = e.touches[0].clientX;
+});
+
+card.addEventListener("touchmove", e => {
+  currentX = e.touches[0].clientX;
+  move(currentX - startX);
+});
+
+card.addEventListener("touchend", finish);
+
+card.addEventListener("mousedown", e => {
+  startX = e.clientX;
+
+  const moveMouse = e2 => {
+    currentX = e2.clientX;
+    move(currentX - startX);
+  };
+
+  const up = () => {
+    finish();
+    window.removeEventListener("mousemove", moveMouse);
+    window.removeEventListener("mouseup", up);
+  };
+
+  window.addEventListener("mousemove", moveMouse);
+  window.addEventListener("mouseup", up);
+});
+
+/* LIVE MOVE */
+function move(diff) {
+  card.style.transform = `translateX(${diff}px) rotate(${diff * 0.05}deg)`;
+
+  if (diff > 40) {
+    card.style.boxShadow = "0 0 50px rgba(255,77,166,0.6)";
+    likeIcon.style.opacity = 1;
+    trashIcon.style.opacity = 0;
+  } 
+  else if (diff < -40) {
+    card.style.boxShadow = "0 0 50px rgba(255,59,48,0.6)";
+    trashIcon.style.opacity = 1;
+    likeIcon.style.opacity = 0;
+  } 
+  else {
+    card.style.boxShadow = "0 20px 60px rgba(0,0,0,0.5)";
+    likeIcon.style.opacity = 0;
+    trashIcon.style.opacity = 0;
+  }
+}
+
+/* FINISH */
+function finish() {
+  let diff = currentX - startX;
+
+  if (diff > 120) {
+    like();
+  } 
+  else if (diff < -120) {
+    dislike();
+  } 
+  else {
+    reset();
+  }
+}
+
+function like() {
+  card.style.transition = "0.3s ease";
+  card.style.transform = "translateX(500px) rotate(20deg)";
+  confetti();
+
+  setTimeout(next, 250);
+}
+
+function dislike() {
+  card.style.transition = "0.3s ease";
+  card.style.transform = "translateX(-500px) rotate(-20deg)";
+  setTimeout(next, 250);
+}
+
+function reset() {
+  card.style.transition = "0.2s ease";
+  card.style.transform = "translateX(0)";
+  card.style.boxShadow = "0 20px 60px rgba(0,0,0,0.5)";
+  likeIcon.style.opacity = 0;
+  trashIcon.style.opacity = 0;
+}
+
+function next() {
+  index++;
+  card.style.transition = "none";
+  card.style.transform = "translateX(0)";
+  likeIcon.style.opacity = 0;
+  trashIcon.style.opacity = 0;
+  loadCard();
+}
+
+/* CONFETTI */
+function confetti() {
+  const c = document.createElement("div");
+  c.className = "confetti";
+  document.body.appendChild(c);
+
+  for (let i = 0; i < 30; i++) {
+    const h = document.createElement("div");
+    h.className = "heart";
+    h.innerText = "💖";
+    h.style.left = Math.random() * 100 + "vw";
+    h.style.animationDuration = (0.8 + Math.random()) + "s";
+    c.appendChild(h);
+  }
+
+  setTimeout(() => c.remove(), 1200);
+}
+
+</script>
+
+</body>
+</html>
